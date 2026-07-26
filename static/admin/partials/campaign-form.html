@@ -1,0 +1,76 @@
+{{ define "campaign-form" -}}
+{{- $root := .Root -}}
+{{- $isNew := .IsNew -}}
+{{- $canManage := .CanManage -}}
+{{- $canSend := .CanSend -}}
+{{- $submit := "onSave" -}}{{ if $isNew }}{{ $submit = "onCreate" }}{{ end }}
+<div class="card page-content content">
+	<form @submit.prevent="{{ $submit }}">
+		<label data-field>
+			{{ $root.L.T "globals.fields.name" }}
+			<input name="name" maxlength="200" x-model="form.name" :disabled="!canEdit" autofocus required />
+		</label>
+
+		<label data-field>
+			{{ $root.L.T "campaigns.subject" }}
+			<input name="subject" maxlength="5000" x-model="form.subject" :disabled="!canEdit" required />
+		</label>
+
+		<label data-field>
+			{{ $root.L.T "campaigns.fromAddress" }}
+			<input name="from_email" maxlength="200" x-model="form.from_email" :disabled="!canEdit" placeholder="{{ $root.L.T "campaigns.fromAddressPlaceholder" }}" required />
+		</label>
+
+		{{ template "list-selector" dict "Root" $root "Model" "form.lists" "ListID" "campaign-lists" "Label" "globals.terms.lists" "Placeholder" "campaigns.sendToLists" }}
+
+		<label data-field for="messenger">
+			{{ $root.L.Tc "globals.terms.messenger" 1 }}
+			<select id="messenger" name="messenger" x-model="form.messenger" :disabled="!canEdit" required>
+				{{- range $root.ConfigJS.Messengers }}<option value="{{ . }}">{{ . }}</option>{{ end }}
+			</select>
+		</label>
+
+		<label data-field for="content_type">
+			{{ $root.L.T "campaigns.format" }}
+			<select id="content_type" name="content_type" x-model="form.content_type" {{ if not $isNew }}disabled{{ else }}:disabled="!canEdit"{{ end }}>
+				<option value="richtext">{{ $root.L.T "campaigns.richText" }}</option>
+				<option value="html">{{ $root.L.T "campaigns.rawHTML" }}</option>
+				<option value="markdown">{{ $root.L.T "campaigns.markdown" }}</option>
+				<option value="plain">{{ $root.L.T "campaigns.plainText" }}</option>
+				<option value="visual">{{ $root.L.T "campaigns.visual" }}</option>
+			</select>
+		</label>
+
+		<label data-field>
+			{{ $root.L.T "globals.terms.tags" }}
+			<ot-taginput x-model="form.tags"><input placeholder="{{ $root.L.T "globals.terms.tags" }}" maxlength="200" /></ot-taginput>
+		</label>
+
+		<label data-field>
+			<input type="checkbox" role="switch" x-model="form.sendLater" :disabled="!canEdit" data-cy="btn-send-later" /> {{ $root.L.T "campaigns.sendLater" }}
+		</label>
+
+		<label data-field x-cloak x-show="form.sendLater">
+			{{ $root.L.T "campaigns.dateAndTime" }}
+			<input type="datetime-local" name="send_at" x-model="form.sendAtLocal" :disabled="!canEdit" />
+		</label>
+
+		<div class="align-right">
+			<a href="#" @click.prevent="isHeadersVisible = !isHeadersVisible" data-cy="btn-headers">{{ Icon "plus" }} {{ $root.L.T "settings.smtp.setCustomHeaders" }}</a>
+		</div>
+		<label data-field x-show="isHeadersVisible || form.headersStr !== '[]'">
+			<textarea name="headers" x-model="form.headersStr" :disabled="!canEdit" placeholder='[{"X-Custom": "value"}]'></textarea>
+			<small data-hint>{{ $root.L.T "campaigns.customHeadersHelp" }}</small>
+		</label>
+
+		{{- if $isNew }}
+			<hr />
+			<button type="submit" data-variant="primary" data-cy="btn-continue" :disabled="isLoading('campaigns')" data-spinner="small" :aria-busy="isLoading('campaigns')">{{ $root.L.T "campaigns.continue" }}</button>
+		{{- end }}
+	</form>
+
+	{{- if not $isNew }}
+		{{ template "campaign-footer" dict "Root" $root "CanManage" $canManage "CanSend" $canSend "ShowIDs" true }}
+	{{- end }}
+</div>
+{{- end }}

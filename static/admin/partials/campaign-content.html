@@ -1,0 +1,117 @@
+{{ define "campaign-content" -}}
+{{- $root := .Root -}}
+{{- $c := $root.Data.Campaign -}}
+{{- $canManage := .CanManage -}}
+{{- $canSend := .CanSend -}}
+<div class="card page-content content editor">
+	<div class="row">
+		<div class="col-9 hstack gap-3">
+			<label data-field class="mb-0">
+				{{ $root.L.T "campaigns.format" }}
+				<select :value="form.content_type" @change="onContentTypeChange($event)" :disabled="!canEdit" name="content_type">
+					<option value="richtext">{{ $root.L.T "campaigns.richText" }}</option>
+					<option value="html">{{ $root.L.T "campaigns.rawHTML" }}</option>
+					<option value="markdown">{{ $root.L.T "campaigns.markdown" }}</option>
+					<option value="plain">{{ $root.L.T "campaigns.plainText" }}</option>
+					<option value="visual">{{ $root.L.T "campaigns.visual" }}</option>
+				</select>
+			</label>
+
+			<template x-if="form.content_type !== 'visual'">
+				<label data-field class="mb-0">
+					{{ $root.L.Tc "globals.terms.template" 1 }}
+					<select x-model.number="form.template_id" :disabled="!canEdit" name="template">
+						<template x-for="t in templatesFor('campaign')" :key="t.id">
+							<option :value="t.id" x-text="t.name"></option>
+						</template>
+					</select>
+				</label>
+			</template>
+
+			<template x-if="form.content_type === 'visual'">
+				<label data-field class="mb-0">
+					{{ $root.L.Tc "globals.terms.template" 1 }}
+					<span class="hstack gap-1">
+						<select x-model.number="visualTemplateId" :disabled="!canEdit" name="template">
+							<option value="">{{ $root.L.T "globals.terms.none" }}</option>
+							<template x-for="t in templatesFor('campaign_visual')" :key="t.id">
+								<option :value="t.id" x-text="t.name"></option>
+							</template>
+						</select>
+						<button type="button" class="small" data-variant="primary" data-cy="btn-save-visual-tpl" @click="onImportVisualTpl" :disabled="!canEdit || !visualTemplateId">{{ $root.L.T "globals.terms.import" }}</button>
+					</span>
+				</label>
+			</template>
+		</div>
+		<div class="col-3 align-right">
+			<button type="button" data-variant="primary" data-cy="btn-preview" @click="onPreviewContent" aria-keyshortcuts="F9">{{ Icon "eye" }} {{ $root.L.T "campaigns.preview" }}</button>
+		</div>
+	</div>
+
+	<div class="editor-body" @campaign-save.window="onSave" @campaign-preview.window="onPreviewContent" @richtext-media="onEditorMedia($event)" @visual-media="onEditorMedia($event)" @editor-change="form.body = $event.detail.body; form.body_source = $event.detail.source">
+		<template x-if="form.content_type === 'richtext'">
+			<richtext-editor base="{{ URI "/admin/static/tinymce" }}" {{ if not (or (eq $c.Status "draft") (eq $c.Status "scheduled") (eq $c.Status "paused")) }}disabled{{ end }} @input="form.body = $event.target.value"><textarea>{{ $c.Body }}</textarea></richtext-editor>
+		</template>
+		<template x-if="form.content_type === 'html'">
+			<code-editor lang="html" @input="form.body = $event.target.value"><textarea>{{ $c.Body }}</textarea></code-editor>
+		</template>
+		<template x-if="form.content_type === 'markdown'">
+			<code-editor lang="markdown" @input="form.body = $event.target.value"><textarea>{{ $c.Body }}</textarea></code-editor>
+		</template>
+		<template x-if="form.content_type === 'plain'">
+			<textarea class="plain-editor" name="content" x-model="form.body" :disabled="!canEdit"></textarea>
+		</template>
+		<template x-if="form.content_type === 'visual'">
+			<visual-editor base="{{ URI "/admin/static/email-builder" }}" @editor-change="form.body = $event.detail.body; form.body_source = $event.detail.source"><textarea>{{ $c.BodySource.String }}</textarea></visual-editor>
+		</template>
+	</div>
+
+	<div class="row">
+		<div class="col-6">
+			<p x-show="!isAttachVisible" class="text-light text-7">
+				<a href="#" @click.prevent="isAttachVisible = true" data-cy="btn-attach">{{ Icon "upload" }} {{ $root.L.T "campaigns.addAttachments" }}</a>
+			</p>
+			<label data-field x-cloak x-show="isAttachVisible" data-cy="media">
+				{{ $root.L.T "campaigns.attachments" }}
+				<span class="hstack gap-1">
+					<ot-taginput x-model="form.media"><input placeholder="{{ $root.L.T "campaigns.attachments" }}" readonly /></ot-taginput>
+					<button type="button" class="small outline" @click="onOpenMedia('attach')">{{ Icon "plus" }}</button>
+				</span>
+			</label>
+		</div>
+		<div class="col-6 align-right">
+			<a href="https://listmonk.app/docs/templating/#template-expressions" target="_blank" rel="noopener noreferrer">{{ Icon "code" }} {{ $root.L.T "campaigns.templatingRef" }}</a>
+			<span x-show="canEdit && form.content_type !== 'plain'" class="text-light text-7">
+				<a x-show="form.altbody === null" href="#" @click.prevent="onAddAltBody">{{ Icon "type" }} {{ $root.L.T "campaigns.addAltText" }}</a>
+				<a x-show="form.altbody !== null" href="#" @click.prevent="onRemoveAltBody">{{ Icon "trash-2" }} {{ $root.L.T "campaigns.removeAltText" }}</a>
+			</span>
+		</div>
+	</div>
+
+	<div x-cloak x-show="canEdit && form.content_type !== 'plain' && form.altbody !== null" class="alt-body">
+		<textarea x-model="form.altbody" :disabled="!canEdit"></textarea>
+	</div>
+
+	{{ template "campaign-footer" dict "Root" $root "CanManage" $canManage "CanSend" $canSend }}
+</div>
+
+<dialog class="b-modal" x-ref="mediaDialog">
+	<div class="dialog-card content">
+		<header class="dialog-head"><h3 class="dialog-title">{{ $root.L.T "media.title" }}</h3></header>
+		<section class="dialog-body">
+			<div class="gallery hstack" style="flex-wrap: wrap; gap: var(--space-3)">
+				<template x-for="m in mediaList" :key="m.id">
+					<button type="button" class="ghost media-item" @click="onPickMedia(m)" style="width: 120px">
+						<img :src="m.thumb_url || m.url" :alt="m.filename" style="max-width: 100%" loading="lazy" />
+						<span class="text-7" x-text="m.filename"></span>
+					</button>
+				</template>
+				<template x-if="mediaList.length === 0"><p class="text-light">{{ $root.L.T "globals.messages.emptyState" }}</p></template>
+			</div>
+		</section>
+		<footer class="dialog-foot align-right">
+			<button type="button" class="outline" @click="$refs.mediaDialog.close()">{{ $root.L.T "globals.buttons.close" }}</button>
+		</footer>
+	</div>
+</dialog>
+{{- end }}

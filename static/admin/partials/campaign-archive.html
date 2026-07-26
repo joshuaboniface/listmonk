@@ -1,0 +1,48 @@
+{{ define "campaign-archive" -}}
+{{- $root := .Root -}}
+{{- $c := $root.Data.Campaign -}}
+{{- $canManage := .CanManage -}}
+{{- $canSend := .CanSend -}}
+<div class="card page-content content">
+	<div class="row">
+		<div class="col-12">
+			<label data-field>
+				<input type="checkbox" role="switch" x-model="form.archive" :disabled="!canArchive" data-cy="btn-archive" /> {{ $root.L.T "campaigns.archiveEnable" }}
+				<small data-hint>{{ $root.L.T "campaigns.archiveHelp" }}</small>
+			</label>
+			<a :class="{ 'text-lighter': !form.archive }" href="{{ $root.ConfigJS.RootURL }}/archive/{{ $c.UUID }}" target="_blank" rel="noopener noreferrer">{{ Icon "link-2" }} {{ $root.ConfigJS.RootURL }}/archive/{{ $c.UUID }}</a>
+		</div>
+	</div>
+
+	<div class="row">
+		<div class="col-6">
+			<label data-field>
+				{{ $root.L.Tc "globals.terms.template" 1 }}
+				<select x-model.number="form.archive_template_id" name="archive_template" :disabled="!canArchive || !form.archive || form.content_type === 'visual'" required>
+					<template x-for="t in templatesFor('campaign')" :key="t.id">
+						<option :value="t.id" x-text="t.name"></option>
+					</template>
+				</select>
+			</label>
+		</div>
+		<div class="col-6 col-end align-right hstack justify-end">
+			<button type="button" class="outline" x-show="form.archive && (form.archiveMetaStr === '' || form.archiveMetaStr === '{}')" @click="onFillArchiveMeta" aria-label="{}">{{ Icon "code" }}</button>
+			<button type="button" data-variant="primary" data-cy="btn-preview" x-show="form.archive" @click="onPreviewArchive">{{ $root.L.T "campaigns.preview" }}</button>
+		</div>
+	</div>
+
+	<label data-field>
+		{{ $root.L.T "campaigns.archiveSlug" }}
+		<input name="archive_slug" maxlength="200" x-model="form.archive_slug" data-cy="archive-slug" :disabled="!canArchive || !form.archive" />
+		<small data-hint>{{ $root.L.T "campaigns.archiveSlugHelp" }}</small>
+	</label>
+
+	<label data-field>
+		{{ $root.L.T "campaigns.archiveMeta" }}
+		<textarea name="archive_meta" x-model="form.archiveMetaStr" data-cy="archive-meta" :disabled="!canArchive || !form.archive" rows="15"></textarea>
+		<small data-hint>{{ $root.L.T "campaigns.archiveMetaHelp" }}</small>
+	</label>
+
+	{{ template "campaign-footer" dict "Root" $root "CanManage" $canManage "CanSend" $canSend "ArchiveSave" true }}
+</div>
+{{- end }}

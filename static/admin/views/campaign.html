@@ -1,0 +1,86 @@
+{{ define "admin-campaign" -}}
+{{ template "admin-header" . }}
+{{- $d := .Data -}}
+{{- $c := $d.Campaign -}}
+{{- $isNew := $d.IsNew -}}
+{{- $base := URI "/admin/campaigns/new" -}}
+{{- if not $isNew }}{{ $base = printf "%s/%d" (URI "/admin/campaigns") $c.ID }}{{ end -}}
+{{- $canManage := $d.Can "campaigns:manage" "campaigns:manage_all" -}}
+{{- $canSend := $d.Can "campaigns:send" -}}
+
+<script>
+	window._lists = {{ ToJSON $d.AllLists }};
+	window._templates = {{ ToJSON $d.Templates }};
+	const _camp = {{ ToJSON $c }};
+	const _sel = {{ ToJSON $d.SelectedListIDs }};
+</script>
+
+<section class="campaign" x-data="campaignView(_camp, _sel)">
+	{{- $showTest := $canManage -}}
+	<header class="row page-header">
+		<div class="{{ if $showTest }}col-6{{ else }}col-12{{ end }}">
+			<div class="hstack gap-1">
+				<a href="{{ URI "/admin/campaigns" }}" class="back" aria-label="{{ .L.T "globals.buttons.back" }}">{{ Icon "chevron-left" }}</a>
+				<h1 class="page-title">
+					{{- if $isNew }}{{ .L.T "campaigns.newCampaign" }}
+					{{- else }}{{ $c.Name }}{{ end }}
+				</h1>
+				{{- if not $isNew }}
+					<span class="badge enum status-{{ $c.Status }}">{{ .L.T (printf "campaigns.status.%s" $c.Status) }}</span>
+					{{- if eq $c.Type "optin" }}<span class="badge enum optin">{{ .L.T "lists.optin" }}</span>{{ end }}
+				{{- end }}
+			</div>
+		</div>
+		{{- if $showTest }}
+			<div class="col-6 col-end hstack justify-end">
+				<ot-dropdown>
+					<button type="button" class="outline campaign-test-btn dot-indicator" :class="{ 'is-active': form.testEmails.length > 0 }" popovertarget="campaign-test" :disabled="isNew" data-cy="btn-test">{{ Icon "mail" }} {{ .L.T "campaigns.sendTest" }}</button>
+					<div popover id="campaign-test" class="campaign-test">
+						<label data-field>
+							<ot-taginput x-model="form.testEmails"><input type="email" placeholder="{{ .L.T "campaigns.testEmails" }}" :disabled="isNew" autofocus /></ot-taginput>
+							<small data-hint>{{ .L.T "campaigns.sendTestHelp" }}</small>
+						</label>
+						<div class="hstack justify-end">
+							<button type="button" data-variant="primary" @click="onTest" :disabled="isNew || isLoading('campaigns')" data-spinner="small">{{ Icon "mail" }} {{ .L.T "campaigns.send" }}</button>
+						</div>
+					</div>
+				</ot-dropdown>
+			</div>
+		{{- end }}
+	</header>
+
+	<div role="tablist">
+		<a role="tab" href="{{ $base }}" {{ if eq $d.Tab "campaign" }}aria-selected="true"{{ end }}>{{ .L.Tc "globals.terms.campaign" 1 }}</a>
+		{{- if $isNew }}
+			<a role="tab" aria-disabled="true">{{ .L.T "campaigns.content" }}</a>
+			<a role="tab" aria-disabled="true">{{ .L.T "globals.terms.attribs" }}</a>
+			<a role="tab" aria-disabled="true">{{ .L.T "campaigns.archive" }}</a>
+		{{- else }}
+			<a role="tab" href="{{ $base }}/content" {{ if eq $d.Tab "content" }}aria-selected="true"{{ end }}>{{ .L.T "campaigns.content" }}</a>
+			<a role="tab" href="{{ $base }}/attribs" {{ if eq $d.Tab "attribs" }}aria-selected="true"{{ end }}>{{ .L.T "globals.terms.attribs" }}</a>
+			<a role="tab" href="{{ $base }}/archive" {{ if eq $d.Tab "archive" }}aria-selected="true"{{ end }}>{{ .L.T "campaigns.archive" }}</a>
+		{{- end }}
+	</div>
+
+	{{- if eq $d.Tab "campaign" }}
+		{{ template "campaign-form" dict "Root" . "IsNew" $isNew "CanManage" $canManage "CanSend" $canSend }}
+	{{- else if eq $d.Tab "content" }}
+		{{ template "campaign-content" dict "Root" . "CanManage" $canManage "CanSend" $canSend }}
+	{{- else if eq $d.Tab "attribs" }}
+		{{ template "campaign-attribs" dict "Root" . "CanManage" $canManage "CanSend" $canSend }}
+	{{- else if eq $d.Tab "archive" }}
+		{{ template "campaign-archive" dict "Root" . "CanManage" $canManage "CanSend" $canSend }}
+	{{- end }}
+
+	{{ template "campaign-preview" . }}
+</section>
+
+<script type="module" src="{{ URI "/admin/static/js/views/campaign.js" }}?v={{ .AssetVersion }}" defer></script>
+{{- if eq $d.Tab "content" }}
+	<script type="module" src="{{ URI "/admin/static/js/code-editor.js" }}?v={{ .AssetVersion }}" defer></script>
+	<script type="module" src="{{ URI "/admin/static/js/richtext-editor.js" }}?v={{ .AssetVersion }}" defer></script>
+	<script type="module" src="{{ URI "/admin/static/js/visual-editor.js" }}?v={{ .AssetVersion }}" defer></script>
+{{- end }}
+
+{{ template "admin-footer" . -}}
+{{ end }}
