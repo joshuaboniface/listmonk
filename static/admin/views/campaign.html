@@ -3,8 +3,6 @@
 {{- $d := .Data -}}
 {{- $c := $d.Campaign -}}
 {{- $isNew := $d.IsNew -}}
-{{- $base := URI "/admin/campaigns/new" -}}
-{{- if not $isNew }}{{ $base = printf "%s/%d" (URI "/admin/campaigns") $c.ID }}{{ end -}}
 {{- $canManage := $d.Can "campaigns:manage" "campaigns:manage_all" -}}
 {{- $canSend := $d.Can "campaigns:send" -}}
 
@@ -49,34 +47,38 @@
 		{{- end }}
 	</header>
 
-	<div role="tablist">
-		<a role="tab" href="{{ $base }}" {{ if eq $d.Tab "campaign" }}aria-selected="true"{{ end }}>{{ .L.Tc "globals.terms.campaign" 1 }}</a>
-		{{- if $isNew }}
+	{{- if $isNew }}
+		{{- /* New campaigns only have the campaign tab; the rest are enabled once the campaign is created. */}}
+		<div role="tablist">
+			<a role="tab" aria-selected="true">{{ .L.Tc "globals.terms.campaign" 1 }}</a>
 			<a role="tab" aria-disabled="true">{{ .L.T "campaigns.content" }}</a>
 			<a role="tab" aria-disabled="true">{{ .L.T "globals.terms.attribs" }}</a>
 			<a role="tab" aria-disabled="true">{{ .L.T "campaigns.archive" }}</a>
-		{{- else }}
-			<a role="tab" href="{{ $base }}/content" {{ if eq $d.Tab "content" }}aria-selected="true"{{ end }}>{{ .L.T "campaigns.content" }}</a>
-			<a role="tab" href="{{ $base }}/attribs" {{ if eq $d.Tab "attribs" }}aria-selected="true"{{ end }}>{{ .L.T "globals.terms.attribs" }}</a>
-			<a role="tab" href="{{ $base }}/archive" {{ if eq $d.Tab "archive" }}aria-selected="true"{{ end }}>{{ .L.T "campaigns.archive" }}</a>
-		{{- end }}
-	</div>
+		</div>
 
-	{{- if eq $d.Tab "campaign" }}
 		{{ template "campaign-form" dict "Root" . "IsNew" $isNew "CanManage" $canManage "CanSend" $canSend }}
-	{{- else if eq $d.Tab "content" }}
-		{{ template "campaign-content" dict "Root" . "CanManage" $canManage "CanSend" $canSend }}
-	{{- else if eq $d.Tab "attribs" }}
-		{{ template "campaign-attribs" dict "Root" . "CanManage" $canManage "CanSend" $canSend }}
-	{{- else if eq $d.Tab "archive" }}
-		{{ template "campaign-archive" dict "Root" . "CanManage" $canManage "CanSend" $canSend }}
+	{{- else }}
+		{{- /* Inline tabs on a single page. ot-tabs deep-links the active tab id into the URL as #tab=<id>. */}}
+		<ot-tabs data-anchor="tab">
+			<div role="tablist">
+				<button type="button" role="tab" id="campaign">{{ .L.Tc "globals.terms.campaign" 1 }}</button>
+				<button type="button" role="tab" id="content">{{ .L.T "campaigns.content" }}</button>
+				<button type="button" role="tab" id="attribs">{{ .L.T "globals.terms.attribs" }}</button>
+				<button type="button" role="tab" id="archive">{{ .L.T "campaigns.archive" }}</button>
+			</div>
+
+			<div role="tabpanel">{{ template "campaign-form" dict "Root" . "IsNew" $isNew "CanManage" $canManage "CanSend" $canSend }}</div>
+			<div role="tabpanel">{{ template "campaign-content" dict "Root" . "CanManage" $canManage "CanSend" $canSend }}</div>
+			<div role="tabpanel">{{ template "campaign-attribs" dict "Root" . "CanManage" $canManage "CanSend" $canSend }}</div>
+			<div role="tabpanel">{{ template "campaign-archive" dict "Root" . "CanManage" $canManage "CanSend" $canSend }}</div>
+		</ot-tabs>
 	{{- end }}
 
 	{{ template "campaign-preview" . }}
 </section>
 
 <script type="module" src="{{ URI "/admin/static/js/views/campaign.js" }}?v={{ .AssetVersion }}" defer></script>
-{{- if eq $d.Tab "content" }}
+{{- if not $isNew }}
 	<script type="module" src="{{ URI "/admin/static/js/code-editor.js" }}?v={{ .AssetVersion }}" defer></script>
 	<script type="module" src="{{ URI "/admin/static/js/richtext-editor.js" }}?v={{ .AssetVersion }}" defer></script>
 	<script type="module" src="{{ URI "/admin/static/js/visual-editor.js" }}?v={{ .AssetVersion }}" defer></script>

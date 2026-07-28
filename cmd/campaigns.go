@@ -63,7 +63,6 @@ type campaignsView struct {
 type campaignView struct {
 	adminView
 
-	Tab             string
 	IsNew           bool
 	Campaign        models.Campaign
 	Templates       []models.Template
@@ -93,7 +92,6 @@ func (a *App) ViewNewCampaign(c echo.Context) error {
 
 	data := campaignView{
 		adminView:       newAdminView(c, a.i18n.T("campaigns.newCampaign"), "", "campaigns.new"),
-		Tab:             "campaign",
 		IsNew:           true,
 		Campaign:        models.Campaign{Type: models.CampaignTypeRegular, ContentType: models.CampaignContentTypeRichtext},
 		Templates:       tpls,
@@ -104,9 +102,17 @@ func (a *App) ViewNewCampaign(c echo.Context) error {
 	return c.Render(http.StatusOK, "admin-campaign", data)
 }
 
-// ViewCampaign renders the editor for an existing campaign for a given tab.
+// ViewCampaign renders the single-page editor for an existing campaign. The
+// tabs (campaign/content/attribs/archive) are inline on this page, deep-linked
+// via the URL hash (#tab=<id>). Legacy per-tab paths (/campaigns/:id/:tab) are
+// redirected to the canonical hash form for backward compatibility.
 func (a *App) ViewCampaign(c echo.Context) error {
 	id := getID(c)
+
+	switch c.Param("tab") {
+	case "content", "attribs", "archive":
+		return c.Redirect(http.StatusFound, fmt.Sprintf("%s/campaigns/%d#tab=%s", uriAdmin, id, c.Param("tab")))
+	}
 
 	// Check if the user has access to the campaign.
 	if err := a.checkCampaignPerm(auth.PermTypeGet, id, c); err != nil {
@@ -116,12 +122,6 @@ func (a *App) ViewCampaign(c echo.Context) error {
 	camp, err := a.core.GetCampaign(id, "", "")
 	if err != nil {
 		return err
-	}
-
-	tab := "campaign"
-	switch c.Param("tab") {
-	case "content", "attribs", "archive":
-		tab = c.Param("tab")
 	}
 
 	tpls, err := a.core.GetTemplates("", true)
@@ -136,7 +136,6 @@ func (a *App) ViewCampaign(c echo.Context) error {
 
 	data := campaignView{
 		adminView: newAdminView(c, camp.Name, "", "campaigns.all"),
-		Tab:       tab,
 		Campaign:  camp,
 		Templates: tpls,
 		AllLists:  allLists,

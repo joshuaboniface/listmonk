@@ -91,6 +91,10 @@ class CodeEditor extends HTMLElement {
         ],
       }),
     });
+
+    queueMicrotask(() => {
+      this.dispatchEvent(new CustomEvent('editor-ready', { bubbles: true }));
+    });
   }
 
   disconnectedCallback() {

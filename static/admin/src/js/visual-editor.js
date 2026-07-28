@@ -40,6 +40,8 @@ class VisualEditor extends HTMLElement {
           try { source = JSON.parse(initial); } catch (e) { source = null; }
         }
         this.render(source);
+        // Signal the host that the email-builder is loaded and can be revealed.
+        this.dispatchEvent(new CustomEvent('editor-ready', { bubbles: true }));
       }).catch((err) => {
         // eslint-disable-next-line no-console
         console.error('Failed to load email-builder script:', err);

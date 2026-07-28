@@ -30,7 +30,7 @@
     --primary: #0055d4;
     --ring: #0055d4;
     --muted-foreground: light-dark(#7a7a7a, #a1a1aa);
-    --container-max: 1040px;
+    --container-max: 1150px;
     --border: light-dark(#e5e7eb, #52525b);
     --font-sans: "Inter", system-ui, sans-serif;
     --text-1: 1.75rem;
@@ -471,8 +471,7 @@ aside[data-sidebar] {
     }
 }
 
-/* The advanced SQL query editor, shown in an ot-dropdown popover off the search box. */
-.sql-editor.sql-editor {
+.sql-editor.sql-editor:popover-open {
     width: min(90vw, 40rem);
     padding: var(--space-3);
     display: flex;
@@ -500,7 +499,7 @@ aside[data-sidebar] {
     }
 }
 
-.campaign-test.campaign-test {
+.campaign-test.campaign-test:popover-open {
     width: min(90vw, 24rem);
     padding: var(--space-3);
     display: flex;
@@ -977,8 +976,6 @@ section.campaigns {
 }
 
 section.analytics {
-    /* Fixed-height, position:relative wrappers so Chart.js can size the canvas
-       without the responsive resize feedback loop. */
     .chart-box,
     .donut-container {
         position: relative;
@@ -1032,6 +1029,30 @@ section.analytics {
 section.campaign {
     .editor .editor-body {
         margin-block: var(--space-3);
+        position: relative;
+        min-height: 65vh;
+    }
+
+    [role="tabpanel"] {
+        padding: 0;
+    }
+
+    .editor .editor-body.is-loading > * {
+        visibility: hidden;
+    }
+
+    .editor .editor-body.is-loading::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        margin: auto;
+        width: 2rem;
+        height: 2rem;
+        border: 3px solid var(--muted);
+        border-top-color: var(--primary);
+        border-radius: var(--radius-full);
+        animation: spin 1s linear infinite;
+        z-index: 2;
     }
 
     visual-editor {

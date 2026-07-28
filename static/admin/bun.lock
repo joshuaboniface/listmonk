@@ -14,7 +14,7 @@
         "@codemirror/search": "^6.7.1",
         "@codemirror/state": "^6.7.0",
         "@codemirror/view": "^6.43.4",
-        "@knadh/oat": "^0.7.0",
+        "@knadh/oat": "^0.7.1",
         "@lezer/highlight": "^1.2.3",
         "alpinejs": "^3.15.12",
         "chart.js": "^4.4.1",
@@ -51,7 +51,7 @@
 
     "@isaacs/cliui": ["@isaacs/cliui@8.0.2", "", { "dependencies": { "string-width": "^5.1.2", "string-width-cjs": "npm:string-width@^4.2.0", "strip-ansi": "^7.0.1", "strip-ansi-cjs": "npm:strip-ansi@^6.0.1", "wrap-ansi": "^8.1.0", "wrap-ansi-cjs": "npm:wrap-ansi@^7.0.0" } }, "sha512-O8jcjabXaleOG9DQ0+ARXWZBTfnP4WNAqzuiJK7ll44AmxGKv/J2M4TPjxjY3znBCfvBXFzucm1twdyFybFqEA=="],
 
-    "@knadh/oat": ["@knadh/oat@0.7.0", "", {}, "sha512-WVfaj/07sdLT9i99oR+4JObyy/YrlTXiwSDs/ZeIBE63i9WaksrIQhj+v9HjFHqRgEvZBCU8q6ALpu5sSDARIw=="],
+    "@knadh/oat": ["@knadh/oat@0.7.1", "", {}, "sha512-bkhcErT4aiiUmMBBULkkSlJyz1/tmy/5XGS2ESWKMF+XomX6bEDvfBy81QOewbzpH9d0Vv6uuURcsKErT+HgTA=="],
 
     "@kurkle/color": ["@kurkle/color@0.3.4", "", {}, "sha512-M5UknZPHRu3DEDWoipU6sE8PdkZ6Z/S+v4dD+Ke8IaNlpdSQah50lz1KtcFBa2vsdOnwbbnxJwVM4wty6udA5w=="],
 

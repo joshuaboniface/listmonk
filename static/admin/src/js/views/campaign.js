@@ -41,6 +41,12 @@ function component(camp, sel) {
     isNew,
     isHeadersVisible: false,
     isAttachVisible: Array.isArray(c.media) && c.media.length > 0,
+    // Gates the heavy content editors (TinyMCE / visual) so they mount only
+    // once the Content tab is first shown, not on initial page load.
+    contentReady: false,
+    // Flipped true when the mounted editor emits 'editor-ready'. Until then the
+    // editor is hidden behind a spinner to avoid the editor's init flash.
+    editorReady: false,
     visualTemplateId: null,
     mediaList: [],
     _mediaTarget: null,
@@ -90,18 +96,19 @@ function component(camp, sel) {
         }
       }
 
-      // The test-email recipients are a client-only field, so they'd be lost on
-      // a page reload or a tab switch (SSR tabs are full navigations). Persist
-      // them in sessionStorage, keyed per campaign, so they're retained.
-      this._testKey = `listmonk:campaign:${this.form.id || 'new'}:testEmails`;
+      // The tabs are inline (ot-tabs with #tab=<id> anchoring), so mount the
+      // heavy content editors only when the Content tab is active: either the
+      // page loaded already on it (deep link / post-create redirect), or the
+      // user switches to it (ot-tabs emits a bubbling 'ot-tab-change').
       try {
-        const saved = JSON.parse(sessionStorage.getItem(this._testKey) || 'null');
-        if (Array.isArray(saved)) {
-          this.form.testEmails = saved;
+        if (new URLSearchParams(window.location.hash.slice(1)).get('tab') === 'content') {
+          this.contentReady = true;
         }
-      } catch (e) { /* ignore malformed storage */ }
-      this.$watch('form.testEmails', (v) => {
-        try { sessionStorage.setItem(this._testKey, JSON.stringify(v)); } catch (e) { /* ignore */ }
+      } catch (e) { /* ignore malformed hash */ }
+      this.$root.addEventListener('ot-tab-change', (e) => {
+        if (e.detail?.tab?.id === 'content') {
+          this.contentReady = true;
+        }
       });
     },
 
@@ -121,6 +128,11 @@ function component(camp, sel) {
     },
     get canArchive() {
       return this.form.status !== 'cancelled' && this.form.type !== 'optin';
+    },
+    // Show a spinner over the editor area while a heavy editor mounts. The plain
+    // text editor has no async init, so it needs no spinner.
+    get showEditorSpinner() {
+      return this.contentReady && this.form.content_type !== 'plain' && !this.editorReady;
     },
 
     templatesFor(type) {
@@ -142,6 +154,8 @@ function component(camp, sel) {
         if (to === 'visual' || from === 'visual') {
           this.form.template_id = null;
         }
+        // The new editor remounts; hide it behind the spinner until it's ready.
+        this.editorReady = false;
         this.form.content_type = to;
         this.form.body = body;
         this.form.body_source = bodySource;
@@ -239,7 +253,7 @@ function component(camp, sel) {
       };
       const d = await api('campaigns', '/campaigns', 'POST', data);
       this._saved = true;
-      u.redirect(`${urls.admin}/campaigns/${d.id}/content`, { message: i18n.ts('globals.messages.created', { name: d.name }) });
+      u.redirect(`${urls.admin}/campaigns/${d.id}#tab=content`, { message: i18n.ts('globals.messages.created', { name: d.name }) });
     },
 
     async onSave() {

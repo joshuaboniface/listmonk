@@ -80,6 +80,8 @@ class RichtextEditor extends HTMLElement {
           if (this.hasAttribute('disabled')) {
             ed.mode.set('readonly');
           }
+          // Signal the host that TinyMCE is fully initialized and can be revealed.
+          this.dispatchEvent(new CustomEvent('editor-ready', { bubbles: true }));
         },
         urlconverter_callback: (url) => url,
 

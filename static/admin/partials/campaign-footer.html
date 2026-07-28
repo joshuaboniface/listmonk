@@ -1,0 +1,32 @@
+{{ define "campaign-footer" -}}
+{{- $root := .Root -}}
+{{- $canManage := .CanManage -}}
+{{- $canSend := .CanSend -}}
+{{- $showIDs := .ShowIDs -}}
+{{- $archiveSave := .ArchiveSave -}}
+<footer class="dialog-foot hstack {{ if $showIDs }}justify-between{{ else }}justify-end{{ end }} mt-6">
+	{{- if $showIDs }}
+		<div class="hstack gap-1">
+			<button type="button" class="small" data-variant="secondary" title="{{ $root.L.T "globals.messages.clickToCopy" }}" aria-label="{{ $root.L.T "globals.fields.id" }}" @click="copyToClipboard(form.id)">
+				<strong>{{ $root.L.T "globals.fields.id" }}</strong> <span x-text="form.id"></span>
+			</button>
+			<button type="button" class="small" data-variant="secondary" title="{{ $root.L.T "globals.messages.clickToCopy" }}" aria-label="{{ $root.L.T "globals.fields.uuid" }}" @click="copyToClipboard(form.uuid)">
+				<strong>{{ $root.L.T "globals.fields.uuid" }}</strong> <span x-text="form.uuid"></span>
+			</button>
+		</div>
+	{{- end }}
+	<div class="hstack justify-end">
+		{{- if $canManage }}
+			<button type="button" data-variant="primary" data-cy="btn-save" x-show="canEdit" @click="onSave" :disabled="isLoading('campaigns')" data-spinner="small" :aria-busy="isLoading('campaigns')">{{ $root.L.T "globals.buttons.saveChanges" }}</button>
+			{{- if $archiveSave }}
+				<button type="button" data-variant="primary" data-cy="btn-save" x-show="!canEdit && canArchive" @click="onSaveArchive" :disabled="isLoading('campaigns')">{{ $root.L.T "globals.buttons.saveChanges" }}</button>
+			{{- end }}
+		{{- end }}
+		{{- if $canSend }}
+			<button type="button" data-variant="primary" data-cy="btn-start" x-cloak x-show="canStart" @click="onStart">{{ Icon "send" }} {{ $root.L.T "campaigns.start" }}</button>
+			<button type="button" data-variant="primary" data-cy="btn-schedule" x-cloak x-show="canSchedule" @click="onStart">{{ Icon "clock" }} {{ $root.L.T "campaigns.schedule" }}</button>
+			<button type="button" class="outline" data-cy="btn-unschedule" x-cloak x-show="canUnSchedule" @click="onUnschedule">{{ Icon "clock" }} {{ $root.L.T "campaigns.unSchedule" }}</button>
+		{{- end }}
+	</div>
+</footer>
+{{- end }}
